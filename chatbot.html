@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RuleBot — Pattern-Match Console</title>
+<style>
+  :root{
+    --navy:#0b2e44;
+    --panel:#0f3a55;
+    --panel-deep:#0a2c40;
+    --grid:rgba(255,255,255,0.05);
+    --cyan:#4fd8ff;
+    --amber:#ffb454;
+    --paper:#eef6fb;
+    --slate:#7fa0b8;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;height:100%;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/26px 26px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/26px 26px,
+      var(--navy);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  body{padding:24px;}
+
+  .console{
+    width:390px;
+    height:690px;
+    background:var(--panel);
+    border:1px solid rgba(79,216,255,0.25);
+    border-radius:var(--radius);
+    box-shadow:0 0 0 1px rgba(79,216,255,0.08), 0 30px 70px -25px rgba(0,0,0,0.6);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    position:relative;
+  }
+
+  /* Header */
+  .header{
+    padding:16px 18px 14px;
+    border-bottom:1px dashed rgba(79,216,255,0.3);
+    background:var(--panel-deep);
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .chip-icon{
+    width:38px;height:38px;flex-shrink:0;
+    border:1px solid var(--cyan);
+    border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .chip-icon svg{width:20px;height:20px;}
+  .htext{flex:1;}
+  .htext .title{
+    font-family:"Consolas","JetBrains Mono",monospace;
+    font-size:14px;
+    letter-spacing:1.5px;
+    color:var(--paper);
+    font-weight:700;
+  }
+  .htext .sub{
+    font-family:"Consolas","JetBrains Mono",monospace;
+    font-size:10.5px;
+    color:var(--slate);
+    margin-top:3px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .node-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--cyan);
+    box-shadow:0 0 0 0 rgba(79,216,255,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(79,216,255,0.55);}
+    70%{box-shadow:0 0 0 6px rgba(79,216,255,0);}
+    100%{box-shadow:0 0 0 0 rgba(79,216,255,0);}
+  }
+
+  /* Messages */
+  .messages{
+    flex:1;
+    overflow-y:auto;
+    padding:18px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .messages::-webkit-scrollbar{width:6px;}
+  .messages::-webkit-scrollbar-thumb{background:rgba(79,216,255,0.2);border-radius:6px;}
+
+  .row{display:flex;flex-direction:column;}
+  .row.user{align-items:flex-end;}
+  .row.bot{align-items:flex-start;}
+
+  .bubble{
+    max-width:82%;
+    padding:10px 13px;
+    font-size:13.5px;
+    line-height:1.5;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+    color:var(--paper);
+  }
+  .row.user .bubble{
+    background:rgba(79,216,255,0.16);
+    border:1px solid rgba(79,216,255,0.45);
+    border-radius:10px 10px 2px 10px;
+  }
+  .row.bot .bubble{
+    background:var(--panel-deep);
+    border:1px dashed rgba(255,180,84,0.35);
+    border-radius:10px 10px 10px 2px;
+  }
+  .trace{
+    font-family:"Consolas","JetBrains Mono",monospace;
+    font-size:10px;
+    color:var(--amber);
+    margin-top:4px;
+    padding-left:2px;
+    opacity:0.85;
+  }
+  .row.user .trace{color:var(--cyan); text-align:right; padding-right:2px;}
+
+  .typing .bubble{display:flex;gap:5px;align-items:center;padding:12px 15px;}
+  .typing .bubble span{
+    width:5px;height:5px;border-radius:50%;
+    background:var(--amber);
+    animation:bounce 1.1s infinite;
+  }
+  .typing .bubble span:nth-child(2){animation-delay:.15s;}
+  .typing .bubble span:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{
+    0%,60%,100%{transform:translateY(0);opacity:.4;}
+    30%{transform:translateY(-3px);opacity:1;}
+  }
+
+  /* Quick actions */
+  .quick-actions{
+    display:flex;
+    gap:7px;
+    padding:10px 14px;
+    overflow-x:auto;
+    border-top:1px dashed rgba(79,216,255,0.3);
+    background:var(--panel-deep);
+  }
+  .quick-actions::-webkit-scrollbar{display:none;}
+  .qa-btn{
+    flex-shrink:0;
+    font-family:"Consolas","JetBrains Mono",monospace;
+    border:1px solid rgba(79,216,255,0.35);
+    background:transparent;
+    color:var(--cyan);
+    border-radius:6px;
+    padding:6px 10px;
+    font-size:11.5px;
+    cursor:pointer;
+    transition:background .15s,color .15s,transform .1s;
+  }
+  .qa-btn:hover{background:rgba(79,216,255,0.12);}
+  .qa-btn:active{transform:scale(.95);}
+
+  /* Input */
+  .input-bar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:12px 14px 16px;
+    background:var(--panel-deep);
+  }
+  .prompt-sign{
+    font-family:"Consolas","JetBrains Mono",monospace;
+    color:var(--cyan);
+    font-size:14px;
+  }
+  .input-bar input{
+    flex:1;
+    border:1px solid rgba(79,216,255,0.3);
+    background:var(--panel);
+    border-radius:6px;
+    padding:10px 12px;
+    font-size:13.5px;
+    font-family:"Consolas","JetBrains Mono",monospace;
+    color:var(--paper);
+    outline:none;
+  }
+  .input-bar input::placeholder{color:var(--slate);}
+  .input-bar input:focus{border-color:var(--cyan);}
+  .send-btn{
+    width:36px;height:36px;
+    border-radius:6px;
+    background:var(--cyan);
+    border:none;
+    color:var(--panel-deep);
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    transition:background .15s,transform .1s;
+  }
+  .send-btn:hover{background:#7ee3ff;}
+  .send-btn:active{transform:scale(.92);}
+
+  .footnote{
+    font-family:"Consolas","JetBrains Mono",monospace;
+    font-size:9.5px;
+    color:var(--slate);
+    text-align:center;
+    padding:0 14px 10px;
+    background:var(--panel-deep);
+  }
+</style>
+</head>
+<body>
+
+<div class="console">
+  <div class="header">
+    <div class="chip-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4fd8ff" stroke-width="1.6">
+        <rect x="7" y="7" width="10" height="10" rx="1.5"/>
+        <path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>
+      </svg>
+    </div>
+    <div class="htext">
+      <div class="title">RULEBOT</div>
+      <div class="sub"><span class="node-dot"></span>rule engine v1.0 — pattern matching active</div>
+    </div>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="quick-actions">
+    <button class="qa-btn" data-msg="What time is it?">[ time ]</button>
+    <button class="qa-btn" data-msg="What's the weather?">[ weather ]</button>
+    <button class="qa-btn" data-msg="Tell me a joke">[ joke ]</button>
+    <button class="qa-btn" data-msg="Calculate 12 * (4 + 3)">[ math ]</button>
+    <button class="qa-btn" data-msg="Show me the news">[ news ]</button>
+    <button class="qa-btn" data-msg="What can you do?">[ help ]</button>
+  </div>
+
+  <div class="input-bar">
+    <span class="prompt-sign">&gt;</span>
+    <input id="userInput" type="text" placeholder="type a message…" autocomplete="off">
+    <button class="send-btn" id="sendBtn">➤</button>
+  </div>
+  <div class="footnote">each reply shows which rule matched it · weather &amp; news are sample data</div>
+</div>
+
+<script>
+(function(){
+  const messagesEl = document.getElementById('messages');
+  const inputEl = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+  let userName = null;
+
+  // Each rule: name (shown as the trace tag), pattern, reply(match, raw) -> string
+  const rules = [
+    { name:"greeting", pattern:/\b(hi|hello|hey|howdy|greetings)\b/i,
+      reply:() => userName ? `Hello again, ${userName}!` : pick(["Hello!","Hi there!","Hey! How can I help?"]) },
+    { name:"farewell", pattern:/\b(bye|goodbye|farewell|see you)\b/i,
+      reply:() => `Goodbye${userName ? ", " + userName : ""}! Come back anytime.` },
+    { name:"name_capture", pattern:/\bmy name is (\w+)\b|\bi am (\w+)\b|\bcall me (\w+)\b/i,
+      reply:(m) => { userName = capitalize(m[1]||m[2]||m[3]); return `Nice to meet you, ${userName}!`; } },
+    { name:"identity", pattern:/\bwhat('?s| is) your name\b|\bwho are you\b/i,
+      reply:() => "I'm RuleBot — every reply you see is picked by a regex rule, no AI involved." },
+    { name:"small_talk", pattern:/\bhow are you\b|\bhow('?s| is) it going\b/i,
+      reply:() => pick(["Running smoothly, thanks!","Doing great — how about you?"]) },
+    { name:"thanks", pattern:/\bthank(s| you)\b/i,
+      reply:() => pick(["You're welcome!","Anytime!","No problem."]) },
+    { name:"joke", pattern:/\b(joke|funny|make me laugh)\b/i,
+      reply:() => pick([
+        "Why do programmers prefer dark mode? Light attracts bugs.",
+        "I told my computer I needed a break — it said 'I'll go to sleep then.'",
+        "Why did the function break up with the loop? It kept going in circles."
+      ]) },
+    { name:"time", pattern:/\b(what'?s? the )?time\b/i,
+      reply:() => `${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} on your device.` },
+    { name:"date", pattern:/\b(what'?s? the )?date\b|\bwhat day is it\b/i,
+      reply:() => new Date().toLocaleDateString([], {weekday:'long', year:'numeric', month:'long', day:'numeric'}) },
+    { name:"weather_demo", pattern:/\bweather\b/i,
+      reply:() => {
+        const c = ["☀ sunny, 26°C","⛅ partly cloudy, 21°C","🌧 light rain, 17°C","🌤 mild, 23°C"];
+        return `${pick(c)}  (sample data — wire up a real weather API for live results)`;
+      } },
+    { name:"news_demo", pattern:/\bnews\b/i,
+      reply:() => [
+        "1. Local council approves park renovation plan",
+        "2. Researchers report progress on battery recycling",
+        "3. City library extends weekend hours",
+        "4. New cycling lanes open downtown"
+      ].join("\n") + "\n(sample headlines — plug in a real news API for live data)" },
+    { name:"math_expr", pattern:/^[\s0-9+\-*/().]+$/,
+      reply:(m, raw) => evaluateMath(raw) },
+    { name:"math_calc", pattern:/\bcalculate\b\s*(.+)/i,
+      reply:(m) => evaluateMath(m[1]) },
+    { name:"help", pattern:/\bwhat can you do\b|\bhelp\b/i,
+      reply:() => "I match greetings, jokes, time/date, weather & news (demo), and math like '12*(4+3)'. Try the bracket buttons above." },
+    { name:"compliment", pattern:/\b(good bot|nice|awesome|cool|great job)\b/i,
+      reply:() => pick(["Thank you!","That's kind of you!"]) },
+    { name:"negative", pattern:/\b(stupid|dumb|bad bot|useless)\b/i,
+      reply:() => "Sorry I couldn't help more — I'm just a small set of rules." }
+  ];
+
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
+
+  function evaluateMath(expr){
+    if (!expr) return "Give me an expression like 5 * (3 + 2).";
+    const cleaned = expr.trim();
+    if (!/^[0-9+\-*/().\s]+$/.test(cleaned)) return "I can only handle numbers and + - * / ( ) for math.";
+    try{
+      const result = Function('"use strict"; return (' + cleaned + ")")();
+      if (typeof result !== "number" || !isFinite(result)) throw new Error("bad result");
+      return `${cleaned} = ${result}`;
+    }catch(e){ return "Couldn't calculate that — check the expression."; }
+  }
+
+  const fallbackName = "fallback";
+  const fallbacks = [
+    "No rule matched that input. Try rephrasing?",
+    "Unmatched input — try one of the bracket commands above.",
+    "I didn't recognize a pattern there. Say it differently?"
+  ];
+
+  function getReply(text){
+    for (const rule of rules){
+      const match = text.match(rule.pattern);
+      if (match) return { text: rule.reply(match, text.trim()), trace: rule.name };
+    }
+    return { text: pick(fallbacks), trace: fallbackName };
+  }
+
+  function addMessage(sender, text, trace){
+    const row = document.createElement('div');
+    row.className = 'row ' + sender;
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    row.appendChild(bubble);
+    const tag = document.createElement('div');
+    tag.className = 'trace';
+    tag.textContent = sender === 'bot' ? `// matched: ${trace}` : '// input';
+    row.appendChild(tag);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTyping(){
+    const row = document.createElement('div');
+    row.className = 'row bot typing';
+    row.id = 'typingRow';
+    row.innerHTML = '<div class="bubble"><span></span><span></span><span></span></div>';
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  function hideTyping(){ const r = document.getElementById('typingRow'); if (r) r.remove(); }
+
+  function handleSend(text){
+    const trimmed = (text !== undefined ? text : inputEl.value).trim();
+    if (!trimmed) return;
+    addMessage('user', trimmed);
+    inputEl.value = '';
+    showTyping();
+    setTimeout(() => {
+      hideTyping();
+      const { text: replyText, trace } = getReply(trimmed);
+      addMessage('bot', replyText, trace);
+    }, 400 + Math.random()*300);
+  }
+
+  sendBtn.addEventListener('click', () => handleSend());
+  inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSend(); });
+  document.querySelectorAll('.qa-btn').forEach(btn => btn.addEventListener('click', () => handleSend(btn.dataset.msg)));
+
+  addMessage('bot', "System online. Type a message or tap a bracket command below — I'll show which rule fires.", "boot_sequence");
+})();
+</script>
+
+</body>
+</html>
